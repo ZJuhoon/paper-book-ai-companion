@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生成中心 · 纸书智伴</title>
+<link rel="stylesheet" href="/confirmation.css?v=5">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;color:#27443c;background:linear-gradient(145deg,#f5f9f3,#edf5f1 65%,#fff8e9)}
+main{width:calc(100% - 32px);max-width:960px;min-width:0;margin:0 auto;padding:32px 0 60px}
+.back{color:#247567;text-decoration:none;font-weight:700;font-size:14px}h1{font-size:clamp(28px,5vw,40px);margin:18px 0 4px}.intro{margin:0;color:#657c71}
+.section{margin-top:24px;padding:20px;border:1px solid #dae8dc;border-radius:16px;background:#fffefa;box-shadow:0 8px 24px #3b6c5212}.section h2{margin:0 0 5px;font-size:21px}.section p{margin:0;color:#687d72;font-size:14px}.actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0}.actions a,.job-link{display:inline-block;padding:10px 16px;border-radius:10px;background:#267d70;color:white;text-decoration:none;font-weight:700}.records{margin-top:28px}.records-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px}.records-head h2{margin:0;font-size:21px}
+.record-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.record-actions label{font-size:13px;font-weight:700;color:#47675b}.record-actions select{padding:8px 10px;border:1px solid #c8ddd2;border-radius:8px;background:#fff;color:#315447;font:inherit;font-size:13px}.jobs{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.job{min-width:0;overflow-wrap:anywhere;padding:19px 20px;border:1px solid #dae8dc;border-radius:16px;background:#fffefa;box-shadow:0 8px 24px #3b6c5216}.job-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.job h2{font-size:18px;margin:0;overflow-wrap:anywhere}.badge{flex:none;border-radius:999px;padding:4px 10px;background:#e4f1eb;color:#276e60;font-size:12px;font-weight:750}.job[data-status=failed] .badge{background:#fce9e2;color:#a14332}.job[data-status=cancelled] .badge{background:#eee;color:#666}.meta{margin:5px 0 10px;color:#688076;font-size:13px}.stage{margin:0 0 8px}.error{color:#9a4436;white-space:pre-wrap}.notice{color:#667c70;font-size:13px}.job progress{display:block;width:100%;height:10px;accent-color:#248675}.job-footer{display:flex;gap:10px;align-items:center;margin-top:12px}.cancel,.manage-button{padding:8px 13px;border:1px solid #e3c8c0;border-radius:8px;background:#fff5f0;color:#a14332;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.cancel:disabled,.manage-button:disabled{opacity:.5}.empty{padding:45px 20px;text-align:center;color:#6a7e73;background:#fffefa;border-radius:16px}.management{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:4px 0 14px}.management[hidden]{display:none}.management label{font-size:13px;color:#47675b}.management input,.job-check{width:18px;height:18px;accent-color:#278476}.job-check{margin-right:8px;flex:none}.manage-button{margin-left:auto}.manage-button.neutral{background:#e4f1eb;border-color:#d0e6d8;color:#276e60}
+@media(max-width:600px){main{padding-top:20px}.job{padding:16px}.job-head{align-items:flex-start}}
+</style>
+</head>
+<body><main>
+<a class="back" href="/">← 返回首页</a>
+<h1>生成中心</h1><p class="intro">绘本在后台依次制作。你可以离开此页，继续提交其他绘本，回来查看进度。</p>
+<section class="section" aria-labelledby="startHeading"><h2 id="startHeading">生成绘本</h2><p>上传纸书图片或文档，提交后在后台制作。</p><nav class="actions" aria-label="生成操作"><a href="/book-import">上传并生成绘本</a></nav></section>
+<section class="records" aria-labelledby="recordsHeading"><div class="records-head"><h2 id="recordsHeading">生成记录</h2><div class="record-actions"><label for="recordSort">生成时间</label><select id="recordSort" aria-label="生成时间排序"><option value="newest">最新在前</option><option value="oldest">最早在前</option></select><button id="manage" class="manage-button neutral" type="button">管理记录</button></div></div><div id="managementTools" class="management" hidden><label><input id="selectAll" type="checkbox"> 全选可删除记录</label><span id="selectedCount">已选 0 条</span><button id="deleteSelected" class="manage-button" type="button" disabled>删除所选</button></div>
+<div id="jobs" class="jobs" aria-live="polite"><div class="empty">正在读取生成任务…</div></div></section>
+</main>
+<script src="/confirmation.js?v=5"></script>
+<script>
+const jobsNode=document.getElementById('jobs');
+const recordSort=document.getElementById('recordSort');
+const manageButton=document.getElementById('manage'),managementTools=document.getElementById('managementTools');
+const selectAll=document.getElementById('selectAll'),selectedCount=document.getElementById('selectedCount'),deleteSelected=document.getElementById('deleteSelected');
+const labels={queued:'排队中',running:'生成中',cancelling:'正在取消',cancelled:'已取消',complete:'已完成',failed:'生成失败'};
+let loading=false,managing=false,latestJobs=[];
+recordSort.onchange=()=>refresh();
+function timeParts(value){return String(value||'').match(/^(\d{4})-?(\d{2})-?(\d{2})[T _](\d{2}):?(\d{2})(?::?(\d{2}))?/)}
+function recordTime(value){const parts=timeParts(value);return parts?Date.UTC(+parts[1],+parts[2]-1,+parts[3],+parts[4],+parts[5],+(parts[6]||0)):0}
+function displayTime(value){const parts=timeParts(value);return parts?`${parts[1]}-${parts[2]}-${parts[3]} ${parts[4]}:${parts[5]}`:''}
+const selected=new Set();
+const deletable=job=>['complete','failed','cancelled'].includes(job.status);
+function updateSelection(){const available=latestJobs.filter(deletable);selectedCount.textContent=`已选 ${selected.size} 条`;deleteSelected.disabled=selected.size===0;selectAll.checked=available.length>0&&available.every(job=>selected.has(job.id));selectAll.indeterminate=!selectAll.checked&&available.some(job=>selected.has(job.id))}
+manageButton.onclick=()=>{managing=!managing;manageButton.textContent=managing?'完成管理':'管理记录';managementTools.hidden=!managing;if(!managing)selected.clear();refresh()};
+selectAll.onchange=()=>{for(const job of latestJobs.filter(deletable)){if(selectAll.checked)selected.add(job.id);else selected.delete(job.id)}refresh()};
+async function removeRecords(ids){if(!ids.length)return;const approved=await window.appConfirm({title:ids.length===1?'删除这条生成记录？':`删除 ${ids.length} 条生成记录？`,message:'只删除生成记录；已完成的绘本仍保留在书架中。',confirmText:'删除记录',danger:true});if(!approved)return;for(const id of ids){const response=await fetch(`/api/library/complete-book-jobs/${encodeURIComponent(id)}`,{method:'DELETE'});if(!response.ok){const data=await response.json();throw new Error(data.error||'删除失败')}selected.delete(id)}await refresh()}
+deleteSelected.onclick=async()=>{deleteSelected.disabled=true;try{await removeRecords([...selected])}catch(error){alert(error.message)}finally{updateSelection()}};
+async function refresh(){
+  if(loading)return;loading=true;
+  try{
+    const response=await fetch('/api/library/complete-book-jobs',{cache:'no-store'});
+    if(!response.ok)throw new Error('任务列表暂时无法读取');
+    const jobs=(await response.json()).jobs||[];
+    const direction=recordSort.value==='oldest'?1:-1;
+    jobs.sort((a,b)=>direction*(recordTime(a.created_at)-recordTime(b.created_at)));
+    latestJobs=jobs;for(const id of selected)if(!jobs.some(job=>job.id===id&&deletable(job)))selected.delete(id);updateSelection();
+    if(!jobs.length){jobsNode.innerHTML='<div class="empty">还没有生成任务。上传一本绘本开始创作吧。</div>';return}
+    const cards=jobs.map(job=>{
+      const card=document.createElement('article');card.className='job';card.dataset.status=job.status;
+      const head=document.createElement('div');head.className='job-head';
+      if(managing&&deletable(job)){const check=document.createElement('input');check.type='checkbox';check.className='job-check';check.checked=selected.has(job.id);check.setAttribute('aria-label',`选择${job.title||job.book}`);check.onchange=()=>{if(check.checked)selected.add(job.id);else selected.delete(job.id);updateSelection()};head.append(check)}
+      const title=document.createElement('h2');title.textContent=job.title||job.book||'未命名绘本';
+      const badge=document.createElement('span');badge.className='badge';badge.textContent=labels[job.status]||job.status;
+      head.append(title,badge);card.append(head);
+      const meta=document.createElement('p');meta.className='meta';meta.textContent=[job.kind==='creative'?'自由创作':'上传绘本',displayTime(job.created_at)].filter(Boolean).join(' · ');card.append(meta);
+      const stage=document.createElement('p');stage.className='stage';stage.textContent=job.status==='failed'?(job.error||'生成失败'):job.total?`第 ${job.page||0}/${job.total} 页 · ${job.stage||''}`:(job.stage||'等待开始');if(job.status==='failed')stage.classList.add('error');card.append(stage);
+      if(['queued','running','cancelling'].includes(job.status)){const progress=document.createElement('progress');progress.max=100;progress.value=Number(job.percent)||0;card.append(progress)}
+      for(const item of job.notices||[]){const note=document.createElement('p');note.className='notice';note.textContent=item;card.append(note)}
+      const footer=document.createElement('div');footer.className='job-footer';
+      if(job.status==='complete'&&job.viewer_url){const link=document.createElement('a');link.className='job-link';link.href=job.viewer_url;link.textContent='打开绘本';footer.append(link)}
+      if(['queued','running'].includes(job.status)){const cancel=document.createElement('button');cancel.type='button';cancel.className='cancel';cancel.textContent='取消任务';cancel.onclick=async()=>{cancel.disabled=true;try{const result=await fetch(`/api/library/complete-book-jobs/${encodeURIComponent(job.id)}/cancel`,{method:'POST'});if(!result.ok)throw new Error('取消失败');await refresh()}catch(error){cancel.textContent=error.message;cancel.disabled=false}};footer.append(cancel)}
+      if(deletable(job)&&!managing){const remove=document.createElement('button');remove.type='button';remove.className='cancel';remove.textContent='删除记录';remove.onclick=async()=>{remove.disabled=true;try{await removeRecords([job.id])}catch(error){remove.textContent=error.message;remove.disabled=false}};footer.append(remove)}
+      if(footer.childNodes.length)card.append(footer);
+      return card;
+    });
+    jobsNode.replaceChildren(...cards);
+  }catch(error){jobsNode.innerHTML='';const message=document.createElement('div');message.className='empty';message.textContent=error.message;jobsNode.append(message)}finally{loading=false}
+}
+refresh();setInterval(refresh,3000);
+</script></body></html>

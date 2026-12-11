@@ -1,0 +1,54 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1"><title>上传并生成绘本 · 纸书智伴</title>
+<link rel="stylesheet" href="/confirmation.css?v=5">
+<style>
+*{box-sizing:border-box}
+body{font:16px/1.6 system-ui,-apple-system,"Microsoft YaHei",sans-serif;margin:0;min-height:100vh;background:radial-gradient(circle at 82% 0,#dff0e9 0,transparent 32%),linear-gradient(155deg,#f8f6ee,#edf3ef);color:#233b36}
+header,main{width:min(100% - 40px,760px);margin-inline:auto}
+header{padding:42px 0 26px}
+header a{display:inline-flex;align-items:center;gap:6px;color:#217468;text-decoration:none;font-size:14px;font-weight:650}
+header a:hover{text-decoration:underline}
+header h1{font-size:clamp(28px,5vw,38px);line-height:1.2;letter-spacing:-.03em;margin:24px 0 9px}
+header p{margin:0;color:#64756e;font-size:15px}
+main{margin-bottom:50px;background:#fffefa;border:1px solid #e2e9df;border-radius:22px;padding:30px;box-shadow:0 18px 50px #24483d16}
+label{display:block;margin:0 0 8px;font-size:14px;font-weight:700;color:#315149}
+.field{margin-top:24px}.field:first-child{margin-top:0}
+.settings{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px;padding-top:25px;border-top:1px solid #e8eee8}
+.settings .field{margin:0}
+input:not([type=file]),select{font:inherit;width:100%;min-height:48px;padding:10px 13px;border:1px solid #cbd9cf;border-radius:10px;background:#fff;color:#233b36;outline:none;transition:border-color .2s,box-shadow .2s}
+input:not([type=file]):focus,select:focus{border-color:#278476;box-shadow:0 0 0 3px #27847620}
+.actions{display:flex;align-items:center;gap:10px;margin-top:30px}
+button{font:inherit;padding:12px 20px;border:0;border-radius:10px;background:#237f76;color:white;font-weight:700;cursor:pointer;box-shadow:0 5px 12px #237f7626}
+button:hover:not(:disabled){background:#176a62}button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#edf3ef;color:#26554f;box-shadow:none}.secondary:hover:not(:disabled){background:#dcebe3}
+.muted{margin:9px 0 0;color:#728079;font-size:13px;line-height:1.55}
+#progressBox{margin-top:28px;padding:17px 18px;background:#eef7f1;border-radius:12px}
+#stage{margin:0 0 10px;font-size:14px;font-weight:650;color:#265f54}
+progress{display:block;width:100%;height:11px;accent-color:#237f76}
+#status:not(:empty){margin:20px 0 0;padding:12px 15px;background:#f1f6f1;border-radius:10px;color:#315b50;font-size:14px}
+#status a{color:#166b60;font-weight:750}
+.file-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.file-picker{display:flex;align-items:center;gap:16px;min-height:112px;padding:22px;border:2px dashed #a8c7b8;border-radius:14px;background:linear-gradient(135deg,#f5faf6,#edf6ef);cursor:pointer;transition:background .2s,border-color .2s}
+.file-picker:hover,.file-picker:focus-within{background:#ebf6ef;border-color:#237f76}
+.file-input:focus-visible+.file-picker{outline:3px solid #80b9ab;outline-offset:3px}
+.file-picker-icon{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:16px;background:#dcefe4;color:#237f76;font-size:30px}
+.file-picker-copy{min-width:0}.file-picker-title{display:block;color:#1d6258;font-weight:700}.file-picker-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#697875;font-size:14px;font-weight:400}
+.file-picker.has-files{border-style:solid;background:#f0f8f3}
+@media(max-width:600px){header,main{width:min(100% - 28px,760px)}header{padding-top:24px}main{padding:22px 18px;border-radius:17px}.settings{grid-template-columns:1fr;gap:18px}.actions{align-items:stretch;flex-direction:column}.actions button{width:100%}}
+</style>
+<header><a href="/">← 返回首页</a>　<a href="/generation-center">生成中心</a><h1>上传并生成互动绘本</h1><p>上传一本读物，自动完成内容识别、故事改编与音视频制作。</p></header>
+<main>
+  <div class="field"><label for="uploadFile">绘本 PDF</label><input class="file-input" type="file" id="uploadFile" accept=".pdf,application/pdf"><label class="file-picker" for="uploadFile" id="filePicker"><span class="file-picker-icon" aria-hidden="true">＋</span><span class="file-picker-copy"><span class="file-picker-title">选择 PDF 文件</span><span class="file-picker-name" id="filePickerName">尚未选择文件</span></span></label><p class="muted">目前仅支持单本 PDF 绘本。</p></div>
+  <div class="settings"><div class="field"><label for="storyLanguage">绘本语言</label><select id="storyLanguage"><option>简体中文</option><option>繁體中文</option><option>英语</option><option>日语</option><option>西班牙语</option></select></div><div class="field"><label for="speaker">旁白音色</label><select id="speaker"></select><p class="muted"><a href="/tts-story-book/voice_register.html">注册自定义音色</a></p></div><div class="field"><label for="artMode">插画呈现</label><select id="artMode"><option value="redraw">重新绘制插画</option><option value="original">保留原书插画</option></select><p class="muted">重新绘制会参考原书角色与情节，生成新画面。</p></div></div>
+  <div class="actions"><button id="uploadBtn">上传并生成绘本</button><a href="/generation-center" class="secondary" style="padding:12px 20px;border-radius:10px;text-decoration:none">查看生成中心</a></div>
+  <div id="progressBox" hidden><p id="stage"></p><progress id="progress" max="100" value="0"></progress></div><p id="status" role="status"></p>
+</main>
+<script src="/confirmation.js?v=5"></script>
+<script>
+const api='/tts-story-book/api/library',$=id=>document.getElementById(id);let previewAudio=null,previewRequest=0;
+function showSelectedFiles(){const files=[...$('uploadFile').files],name=files.length>1?`已选择 ${files.length} 个文件`:files[0]?.name||'尚未选择文件';$('filePickerName').textContent=name;$('filePickerName').title=files.length===1?name:'';$('filePicker').classList.toggle('has-files',files.length>0)}
+$('uploadFile').addEventListener('change',showSelectedFiles);
+async function playPreview(){const speaker=$('speaker').value,request=++previewRequest;if(previewAudio){previewAudio.pause();previewAudio=null}if(!speaker)return;try{const audio=new Audio(`/tts-story-book/api/book-voices/${encodeURIComponent(speaker)}/preview`);previewAudio=audio;await audio.play()}catch(error){if(request===previewRequest)$('status').textContent='音色试听失败：'+error.message}}
+$('speaker').addEventListener('change',playPreview);
+async function read(response){const data=await response.json();if(!response.ok)throw new Error(data.error||`请求失败：${response.status}`);return data}
+$('uploadBtn').onclick=async()=>{const file=$('uploadFile').files[0];if(!file)return $('status').textContent='请先选择 PDF 文件。';if(!file.name.toLowerCase().endsWith('.pdf'))return $('status').textContent='目前仅支持 PDF 文件。';if(!await window.appConfirm({title:'开始制作绘本？',message:`即将上传 ${file.name}，并生成完整动画、旁白和静态绘本。制作可能需要一段时间。`,confirmText:'确认上传并生成'}))return;if(previewAudio)previewAudio.pause();const form=new FormData();form.append('file',file);form.append('language',$('storyLanguage').value);form.append('speaker',$('speaker').value);form.append('art_mode',$('artMode').value);$('uploadBtn').disabled=true;$('status').textContent='正在上传并处理书页…';try{await read(await fetch(`${api}/upload`,{method:'POST',body:form}));location.href='/generation-center'}catch(error){$('status').textContent=error.message;$('uploadBtn').disabled=false}};
+fetch('/tts-story-book/api/book-voices').then(read).then(data=>{data.voices.forEach(v=>$('speaker').add(new Option(v.name,v.id)));$('speaker').value='zh_female_shaoergushi_uranus_bigtts'}).catch(error=>$('status').textContent=error.message);
+</script></html>

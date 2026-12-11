@@ -1,0 +1,32 @@
+# ---- secrets ----
+.env
+.env.local
+*.pem
+*.key
+
+# ---- python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.ipynb_checkpoints/
+
+# ---- runtime artefacts (large) ----
+demo/output_dir/
+demo/app/dateset/library.sqlite3
+demo/app/dateset/imports/**/*.png
+demo/app/web/pages/__pycache__/
+*.mp4
+*.mp3
+*.wav
+*.vtt
+
+# ---- os / editor ----
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+~$*
