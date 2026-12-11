@@ -1,4 +1,4 @@
-﻿"""Covers, movies, subtitles, and the interactive book reader."""
+"""Covers, movies, subtitles, and the interactive book reader."""
 
 from __future__ import annotations
 

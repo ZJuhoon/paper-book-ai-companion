@@ -1,4 +1,4 @@
-﻿"""Optional click-to-recognize flow for a configured vision-language model."""
+"""Optional click-to-recognize flow for a configured vision-language model."""
 
 from __future__ import annotations
 
